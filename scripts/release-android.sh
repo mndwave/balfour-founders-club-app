@@ -2,7 +2,7 @@
 # Build the signed Balfour Android release ONCE and ship the SAME build to both places:
 #   - Google Play (AAB)                          : play-release.mjs
 #   - media.seq1.net/apps/balfour-founders-club/ : APK, for Obtainium (Kyle's test channel)
-# versionCode/versionName come from android/app/build.gradle (the single source of truth), so the
+# versionName = the Bitcoin block height, versionCode = 1_000_000_000 + height*10 (scripts/release-version-lib.sh), passed to gradle, so the
 # APK on media and the AAB on Play can never carry different versions.
 #
 #   scripts/release-android.sh                      build + verify only
@@ -20,12 +20,10 @@ PREFIX="apps/balfour-founders-club"
 BT="$HOME/android-sdk/build-tools/$(ls "$HOME/android-sdk/build-tools" | sort -V | tail -1)"
 MODE="${1:-build}"; TRACK="${2:-internal}"
 
-# Version codes use the yyDDDHHMM scheme the old CI used (Kyle's installed build is 262121050): Android refuses a LOWER code,
-# so a small counter would never install over it. Play needs a higher code per upload too.
+# BALFOUR-BLOCK-HEIGHT-VERSION-2026-12-09 (healer:ece0de1e, Kyle 2026-10-05): versionName = the Bitcoin block height at release, versionCode = 1_000_000_000 + height*10
+# (scripts/release-version-lib.sh; as Sessions/Studio/Villiers/Door). The old yyDDDHHMM codes (262750958) stay far below, so installs update over them.
 if [ "$MODE" = "--bump" ]; then
-  CODE="$(date -u +%y%j%H%M)"
-  perl -pi -e "s/(findProperty\(\"versionCode\"\) \?: \")[0-9]+/\${1}$CODE/" android/app/build.gradle
-  echo "versionCode -> $CODE in build.gradle: commit it, then run --publish"; exit 0
+  echo "--bump is retired: the version is the block height, read at release time (scripts/release-version-lib.sh)"; exit 0
 fi
 
 conf_key() { awk -v k="$1" -F'"' '$0 ~ "^ *" k " *=" { print $2; exit }' "$CONF"; }
@@ -57,9 +55,12 @@ if [ "$MODE" != "build" ] && ! { git diff --quiet HEAD -- && git diff --cached -
   echo "uncommitted changes to tracked files: not publishing"; git status --short -uno | head -10; exit 1
 fi
 
-VERSION_CODE="$(sed -n 's/.*findProperty("versionCode") ?: "\([0-9]*\)".*/\1/p' android/app/build.gradle)"
-VERSION_NAME="$(sed -n 's/.*findProperty("versionName") ?: "\([^"]*\)".*/\1/p' android/app/build.gradle)"
-[ -n "$VERSION_CODE" ] && [ -n "$VERSION_NAME" ] || { echo "cannot read version from build.gradle"; exit 1; }
+# Version of this commit: the block height (shared with the iOS leg through build/release-version.txt); the media index is the feed of heights already released.
+. scripts/release-version-lib.sh
+VERSION_NAME="$(balfour_release_version --feed "https://media.seq1.net/$PREFIX/index-v2.json")" || { echo "no block-height version: not releasing"; exit 18; }
+VERSION_CODE="$(balfour_version_code "$VERSION_NAME")"
+# Monotonic: Play and Android refuse a lower code; never ship one that is not above everything Play knows.
+if [ "$MODE" = "--publish" ]; then PMAX="$(play_max_code)"; [ "$VERSION_CODE" -gt "${PMAX:-0}" ] || { echo "versionCode $VERSION_CODE is not above Play highest $PMAX: not publishing"; exit 10; }; fi
 
 # Signing values come from the compartment store (seq1-compartment get), falling back to the [balfour-founders-club] block of global.conf (3 lines either side of its key_alias) until the strip.
 near_alias() { awk -v want="$1" '
@@ -130,3 +131,5 @@ echo "media.seq1.net: $VERSIONED -> HTTP $code · index https://media.seq1.net/$
 # ANDROID-APPS-IN-SESSIONS-2026-11-13 (seq1-healer healer:10c89f09): the one release note with Install in Sessions, replaced in place per
 # app; also the release guard (APK, SHA-256, size, Obtainium page + link, BOLDTHINGS developer).
 android-release-note balfour-founders-club || { echo "android-release-note refused: the release is not complete"; exit 1; }
+# BALFOUR-BLOCK-HEIGHT-VERSION-2026-12-09 (healer:ece0de1e): tag the released height (release-version.sh reads v<height> tags so a height is never reused).
+{ git tag -f "v$VERSION_NAME" HEAD && git push -q origin "refs/tags/v$VERSION_NAME"; } >/dev/null 2>&1 || echo "tag v$VERSION_NAME not pushed (the media index still records the height)"

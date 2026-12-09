@@ -78,3 +78,7 @@ copies identical apart from `render-gate.sh`'s site, token key and element table
 - **History screen:** the live page on both platforms.
 - **OS launch screen:** must be native (drawn by the OS before code runs); generated from the same logo asset as the web
   splash, single-sourced at the asset level; frame check is device-only.
+
+## Version = Bitcoin block height (KYLE 2026-10-05; wired 2026-12-09, healer:ece0de1e)
+
+Android versionName and iOS MARKETING_VERSION/CURRENT_PROJECT_VERSION are the block height at release; Android versionCode = `1_000_000_000 + height*10`. One shared read per commit: `scripts/release-version-lib.sh`. Detail: `CAPACITOR_GUIDE.md` (Android release section). Keep the BOLDTHINGS developer name.

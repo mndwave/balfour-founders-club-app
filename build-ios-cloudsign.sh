@@ -22,6 +22,11 @@ DOMAINS=(founders.balfourwinery.com balfour.boldthin.gs)
 APP_URL=https://founders.balfourwinery.com
 
 cd ~/balfour-founders-club-app
+# BALFOUR-BLOCK-HEIGHT-VERSION-2026-12-09 (healer:ece0de1e, Kyle 2026-10-05): MARKETING_VERSION and CURRENT_PROJECT_VERSION are the Bitcoin block height
+# (same height as the Android leg of this commit; scripts/release-version-lib.sh). IOS_BUILD_NUMBER overrides (the Mac cannot reach the box blockheight endpoint).
+. ~/balfour-founders-club-app/scripts/release-version-lib.sh
+BF_VERSION="${IOS_BUILD_NUMBER:-$(balfour_release_version)}" || { echo "❌ BLOCK-HEIGHT VERSION: no height, not building (set IOS_BUILD_NUMBER from the box)"; exit 1; }
+echo "iOS version = block height $BF_VERSION"
 # RENDER-GATE-2026-10-23 (healer:4b3d7c53): the native card must match its React reference pixel for pixel. The gate
 # renders on the box (scripts/render-gate/render-gate.sh ios) and stamps the commit here on a pass; refuse a commit
 # without a stamp from the last 24 h (the reference is the live site, so an old pass can be out of date).
@@ -46,7 +51,7 @@ fi
 rm -rf build
 echo "=== ARCHIVE (unsigned) START $(date) ==="
 xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" \
-  -archivePath build/App.xcarchive clean archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+  -archivePath build/App.xcarchive clean archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO MARKETING_VERSION=$BF_VERSION CURRENT_PROJECT_VERSION=$BF_VERSION \
   DEVELOPMENT_TEAM=$TEAM_ID > build-archive-cloud.log 2>&1 || { tail -30 build-archive-cloud.log; exit 1; }
 echo "=== ARCHIVE DONE $(date) ==="
 
