@@ -61,6 +61,9 @@ VERSION_NAME="$(balfour_release_version --feed "https://media.seq1.net/$PREFIX/i
 VERSION_CODE="$(balfour_version_code "$VERSION_NAME")"
 # Monotonic: Play and Android refuse a lower code; never ship one that is not above everything Play knows.
 if [ "$MODE" = "--publish" ]; then PMAX="$(play_max_code)"; [ "$VERSION_CODE" -gt "${PMAX:-0}" ] || { echo "versionCode $VERSION_CODE is not above Play highest $PMAX: not publishing"; exit 10; }; fi
+# MEDIA-CATCHUP-SAME-VERSION-2026-12-09 (healer:6abc8de1): --media-only is a catch-up for an AAB already on Play. The version is per
+# commit, so from any other commit it would publish a build Play does not have: refuse before the build.
+if [ "$MODE" = "--media-only" ]; then PMAX="$(play_max_code)"; [ "$VERSION_CODE" = "$PMAX" ] || { echo "REFUSED: this commit builds code $VERSION_CODE but Play highest is $PMAX. A media-only build cannot match Play; ship with --publish."; exit 10; }; fi
 
 # Signing values come from the compartment store (seq1-compartment get), falling back to the [balfour-founders-club] block of global.conf (3 lines either side of its key_alias) until the strip.
 near_alias() { awk -v want="$1" '
