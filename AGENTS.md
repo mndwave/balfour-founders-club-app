@@ -5,6 +5,11 @@ Every screen the WebView shows is the React site, identical by construction. The
 can drift. Setup, versions and store details: `CAPACITOR_GUIDE.md`. The native card and shell are ports of
 `~/randalls-rewards-app` (same `gs.boldthin.loyalty` packages, same `ios/LoyaltyCard` core); fix both when a fix is shared.
 
+## 🧪 A push to main is tested on a build node first (healer:bc7851d8)
+
+`scripts/git-hooks/pre-push` runs the Android unit tests (`npm ci`, `cap sync`, `:app:testDebugUnitTest`) on a build node; red or
+"did not run" refuses the push. Row: `~/seq1-healer/definitions/native_prelanding.list`. After a fresh clone: `scripts/install-git-hooks.sh`.
+
 ## 🎯 NATIVE ELEMENTS MATCH THE REACT REFERENCE PIXEL FOR PIXEL — ZERO TOLERANCE (healer:4b3d7c53, 2026-10-23)
 
 Kyle 2026-10-23 (ONE-UI-COMPOSE-2026-10-23, `~/seq1-intelligence/memory/seq1/kyle-decision-one-ui-compose-everywhere-2026-10-23.md`):

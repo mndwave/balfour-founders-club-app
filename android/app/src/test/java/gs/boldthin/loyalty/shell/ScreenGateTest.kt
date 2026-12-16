@@ -78,7 +78,10 @@ class ScreenGateTest {
         // Each ShellBrand.screenPaths entry must be one of screens.toml's [screens.<id>.web] paths for that brand, with the same
         // id. A subset: on Android only the card opens from the device; tiers and history are the live pages
         // (CARD-PAGE-WEBVIEW-2026-10-24, healer:4b3d7c53), though the contract still lists them.
-        val toml = File(System.getProperty("user.home"), "boldthings-services/definitions/loyalty_screens/screens.toml")
+        val toml = File(
+            System.getProperty("loyaltyScreensDir") ?: "${System.getProperty("user.home")}/boldthings-services/definitions/loyalty_screens",
+            "screens.toml",
+        )
         if (!toml.exists()) return
         for ((name, brand) in mapOf("randalls" to ShellBrand.RANDALLS, "balfour" to ShellBrand.BALFOUR)) {
             val want = mutableMapOf<String, String>()

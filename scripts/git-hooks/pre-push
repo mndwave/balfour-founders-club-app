@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# pre-push: Balfour Founders Club app changes are tested on a build node BEFORE they land on origin/main.
+# NATIVE-PRELANDING-2026-12-12 (healer:0edc2065), Capacitor rows NODE-TOOLCHAIN-2026-12-16 (healer:bc7851d8).
+# Installed by scripts/install-git-hooks.sh (core.hooksPath = scripts/git-hooks).
+#
+# What runs, where and for how long: ~/seq1-healer/definitions/native_prelanding.list (row `balfour`), run by ~/bin/native-preland.
+# In short: a push that moves main and changes the android app, its web assets or packages installs the packages (npm ci), syncs
+# Capacitor and runs the Android unit tests on the Mac mini, else the Lenovo; never on the live Hetzner box. Red or "did not
+# run" = refused with the evidence. No opt-out for a session.
+runner="${NATIVE_PRELAND_BIN:-$HOME/bin/native-preland}"
+if [ ! -x "$runner" ]; then
+  echo "✖ pre-push: $runner is missing, so this push cannot be tested before it lands: refused (fail closed)." >&2
+  echo "  Install it: ~/seq1-healer/scripts/bin/deploy.sh" >&2
+  exit 1
+fi
+exec "$runner" hook balfour

@@ -102,6 +102,8 @@ def emitScreensJson = tasks.register('emitScreensJson', Exec) {
 }
 android.sourceSets.main.assets.srcDir(loyaltyScreensOut)
 tasks.named('preBuild') { dependsOn emitScreensJson }
+// CONTRACT-TEST-ON-BUILD-NODE-2026-12-16 (healer:bc7851d8): the contract test reads the same folder the build does.
+tasks.withType(Test).configureEach { systemProperty 'loyaltyScreensDir', loyaltyScreensDir }
 
 kotlin {
     compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21 }
