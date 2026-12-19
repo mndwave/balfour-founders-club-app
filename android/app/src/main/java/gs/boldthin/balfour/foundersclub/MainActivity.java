@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 
 import androidx.core.view.WindowCompat;
@@ -18,6 +19,7 @@ import com.getcapacitor.BridgeWebViewClient;
 import gs.boldthin.loyalty.card.CardBrand;
 import gs.boldthin.loyalty.card.MemberCardOverlay;
 import gs.boldthin.loyalty.shell.LoyaltyShell;
+import gs.boldthin.loyalty.shell.SitePause;
 
 public class MainActivity extends BridgeActivity {
     // BALFOUR-OFFLINE-LOAD-TIMEOUT-2026-10-19 (healer:52c5943e, port of Randalls RR-OFFLINE-LOAD-TIMEOUT):
@@ -187,6 +189,14 @@ public class MainActivity extends BridgeActivity {
             disarm();
             mainFrameFailed = true;
             onErrorPage.run();
+        }
+
+        // SITE-PAUSE-IN-APP-2026-12-18 (healer:458662b7): the "Back soon" page of a paused site is a 503. Leave it on
+        // screen: skip Capacitor's errorPath load (its handler otherwise only tells WebViewListeners; no plugin here hears it).
+        @Override
+        public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+            if (request.isForMainFrame() && SitePause.isPausePage(errorResponse.getStatusCode(), errorResponse.getResponseHeaders())) return;
+            super.onReceivedHttpError(view, request, errorResponse);
         }
 
         @Override
