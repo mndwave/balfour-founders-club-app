@@ -48,6 +48,8 @@ if ! grep -q "rootViewController = MainViewController()" App/SceneDelegate.swift
   echo "❌ IOS-ROOT-VC-GUARD: App/SceneDelegate.swift does not build MainViewController - the native card and offline fallback would never run. Do NOT archive."
   exit 1
 fi
+# MAC-LOAD-GUARD (healer:68e48395, as Randalls): admission cap on xcodebuild (exit 75 = Mac too loaded, retry later).
+[ ! -x "$HOME/bin/mac-load-guard" ] || "$HOME/bin/mac-load-guard" admit build || exit $?
 rm -rf build
 echo "=== ARCHIVE (unsigned) START $(date) ==="
 xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" \
@@ -85,6 +87,8 @@ print -r -- "$ents" | grep -q "<string>${PASS_TYPE}</string>" || { echo "❌ pas
 for d in $DOMAINS; do print -r -- "$ents" | grep -q "<string>applinks:${d}</string>" || { echo "❌ applinks:${d} missing"; fail=1; }; done
 [ -n "$signer" ] || { echo "❌ IPA is not signed by an Apple Distribution identity"; fail=1; }
 # IOS-ICON-BUNDLE-GATE-2026-11-23 (healer:fe4a8dec, after healer:8937cd41): the kit's icon-bundle check on the exported bundle (ITMS-90022/90023).
+# The mini's ~/seq1-native-kit is not a git clone, so the gate reads ~/seq1-native-kit-gate there (as Randalls, healer:a05126a4).
+[ -n "${SEQ1_KIT:-}" ] || [ -d "$HOME/seq1-native-kit/.git" ] || { [ -d "$HOME/seq1-native-kit-gate/.git" ] && export SEQ1_KIT="$HOME/seq1-native-kit-gate"; }
 bash ~/balfour-founders-club-app/scripts/ios-icon-gate.sh "$CHECK_DIR/Payload/App.app" || fail=1
 rm -rf "$CHECK_DIR"
 [ $fail -eq 0 ] || { echo "Do NOT upload this build."; exit 1; }

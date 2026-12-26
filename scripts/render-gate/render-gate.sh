@@ -11,7 +11,7 @@
 # glyph anti-aliasing apart, RENDER-GATE-DEVICE-WEBVIEW-REF-2026-10-24). iOS: WebKit on the Mac, for Apple's fonts and text stack.
 # Native: the same composable / SwiftUI view, fed the same recorded data, rendered at the same size and density
 # (Android: RenderGateDeviceTest on the shared emulator, android-native.sh; iOS: the LoyaltyCard package tests on an
-# iPhone 17 simulator over the macbook path, ios-native.sh).
+# iPhone 17 simulator over the Mac mini ("mini") path, ios-native.sh).
 # Diff: diff.mjs, full colour, per pixel. No baseline images, no allowed-gap list.
 # Env: RENDER_GATE_OUT (default a fresh mktemp dir) · RENDER_GATE_SITE · RENDER_GATE_MAX_RATIO (default 0.002)
 set -uo pipefail
@@ -63,7 +63,7 @@ fi
 if [ $fail = 0 ] && { [ "$which" = ios ] || [ "$which" = all ]; }; then
   if [ -z "$(git -C "$APP" status --porcelain -- ios android scripts/render-gate)" ]; then
     sha="$(git -C "$APP" rev-parse HEAD)"
-    ssh "${RENDER_GATE_MAC:-macbook}" "mkdir -p ~/.render-gate && date -u +%FT%TZ > ~/.render-gate/$(basename "$APP")-$sha-ios.pass" \
+    ssh "${RENDER_GATE_MAC:-mini}" "mkdir -p ~/.render-gate && date -u +%FT%TZ > ~/.render-gate/$(basename "$APP")-$sha-ios.pass" \
       && echo "ios pass stamped for $sha"
   else
     echo "ios passed on a dirty tree: no stamp (commit, then re-run for the release)"

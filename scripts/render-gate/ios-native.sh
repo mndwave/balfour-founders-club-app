@@ -1,5 +1,5 @@
 #!/bin/bash
-# The iOS half of the render gate, on the Mac (macbook ssh path, builds only):
+# The iOS half of the render gate, on the Mac (Mac mini ssh path "mini", builds only; the MacBook is dead):
 #   reference: reference.mjs in Playwright WebKit on macOS, so the page gets Apple's fonts and text stack (SF Pro, SF Mono
 #              for ui-monospace), which WebKit on the Linux box does not have; ~/render-gate-tools holds Playwright there.
 #   native:    the app's ios/LoyaltyCard package tests (RenderGateTests) on a fresh iPhone 17 / iOS 27 simulator.
@@ -12,7 +12,7 @@ APP="$1"; P="$2"; OUT="$3"; SITE="$4"; PAGE="$5"; HAR="$6"; TOKEN_KEY="$7"; CLIC
 # (a[href='/my-id'] arrived as a[href=/my-id], an invalid selector).
 CLICK_Q="$(printf '%q' "$CLICK")"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-MAC="${RENDER_GATE_MAC:-macbook}"
+MAC="${RENDER_GATE_MAC:-mini}"
 D="render-gate-$P-$$"
 ssh "$MAC" "mkdir -p ~/$D" || exit 1
 trap 'ssh "$MAC" "rm -rf ~/$D" >/dev/null 2>&1' EXIT
