@@ -92,6 +92,8 @@ AAB=android/app/build/outputs/bundle/release/app-release.aab
 # copy (never published) where terminal-api r8_retrace looks: ~/app-mappings/balfour/android/<versionName>/<versionCode>.txt.
 MAP=android/app/build/outputs/mapping/release/mapping.txt
 [ -s "$MAP" ] || { echo "BUILD REFUSED: R8 mapping.txt not produced (minifyEnabled off?)"; exit 1; }
+# R8-CAPACITOR-ANNOTATIONS-2026-12-27 (healer:5066bf3d): see android/app/proguard-rules.pro.
+grep -q "^com.getcapacitor.annotation.CapacitorPlugin -> com.getcapacitor.annotation.CapacitorPlugin:" "$MAP" || { echo "BUILD REFUSED: R8 did not keep the Capacitor plugin annotations; push and every other permission check would fail quietly"; exit 1; }
 mkdir -p "$HOME/app-mappings/balfour/android/$VERSION_NAME" && cp "$MAP" "$HOME/app-mappings/balfour/android/$VERSION_NAME/$VERSION_CODE.txt"
 "$BT/apksigner" verify --print-certs "$APK" | grep -E 'Signer.*certificate (DN|SHA-256)'
 "$BT/aapt2" dump badging "$APK" | sed -n 1p

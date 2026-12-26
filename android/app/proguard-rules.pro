@@ -14,3 +14,15 @@
 # and hide the source file names.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# R8-CAPACITOR-ANNOTATIONS-2026-12-27 (healer:5066bf3d): the rules Capacitor ships from 8.6.x, missing from the 8.5.2 used here.
+# The annotation types are read by reflection; unkept, R8 turns the annotation cached in PluginHandle into null
+# ("missing @CapacitorPlugin annotation for plugin PushNotifications"), so every permission check fails quietly and a
+# member's push token is never registered again. release-android.sh refuses a build whose mapping renames them.
+-keep @interface com.getcapacitor.annotation.** { *; }
+-keep @interface com.getcapacitor.PluginMethod { *; }
+-keep @interface com.getcapacitor.NativePlugin { *; }
+-keepclassmembers class * extends com.getcapacitor.Plugin {
+    @com.getcapacitor.annotation.ActivityCallback <methods>;
+    @com.getcapacitor.annotation.PermissionCallback <methods>;
+}
