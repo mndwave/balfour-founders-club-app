@@ -17,6 +17,8 @@ cd "$(dirname "$0")/.."
 CONF="$HOME/seq1-healer/global.conf"
 PKG="gs.boldthin.balfour.foundersclub"
 PREFIX="apps/balfour-founders-club"
+# ANDROID-SDK-PATH-2026-12-27 (healer:5066bf3d): gradle needs the SDK path; a session shell does not carry it, so the first block-height build stopped here.
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 BT="$HOME/android-sdk/build-tools/$(ls "$HOME/android-sdk/build-tools" | sort -V | tail -1)"
 MODE="${1:-build}"; TRACK="${2:-internal}"
 
@@ -91,19 +93,20 @@ AAB=android/app/build/outputs/bundle/release/app-release.aab
 MAP=android/app/build/outputs/mapping/release/mapping.txt
 [ -s "$MAP" ] || { echo "BUILD REFUSED: R8 mapping.txt not produced (minifyEnabled off?)"; exit 1; }
 mkdir -p "$HOME/app-mappings/balfour/android/$VERSION_NAME" && cp "$MAP" "$HOME/app-mappings/balfour/android/$VERSION_NAME/$VERSION_CODE.txt"
-"$BT/apksigner" verify --print-certs "$APK" | grep -E 'Signer #1 certificate (DN|SHA-256)'
+"$BT/apksigner" verify --print-certs "$APK" | grep -E 'Signer.*certificate (DN|SHA-256)'
 "$BT/aapt2" dump badging "$APK" | sed -n 1p
-# LOYALTY-NATIVE-SHELL-2026-10-20 (healer:6d37d06c): the build manifest of the native screens, as the device reads it. Without
-# the card and history in it the screen gate would send them to the hosted page.
+# LOYALTY-NATIVE-SHELL-2026-10-20 (healer:6d37d06c): the build manifest of the native screens, as the device reads it. Without the
+# card in it the screen gate would send it to the hosted page. History is the live page since fd53ed8 (healer:4b3d7c53), so it is not
+# in the manifest and is no longer asked for (healer:5066bf3d).
 mkdir -p build
 unzip -p "$APK" assets/screens.json > build/screens.json 2>/dev/null || true
-grep -q '"card"' build/screens.json && grep -q '"history"' build/screens.json || { echo "BUILD REFUSED: assets/screens.json missing or without the card and history (emitScreensJson)"; exit 1; }
+grep -q '"card"' build/screens.json || { echo "BUILD REFUSED: assets/screens.json missing or without the card (emitScreensJson)"; exit 1; }
 echo "screens.json: $(cat build/screens.json)"
 echo "built version $VERSION_NAME (code $VERSION_CODE): APK + AAB from one gradle run, commit $(git rev-parse --short HEAD)"
 [ "$MODE" = "build" ] && exit 0
 
 if [ "$MODE" = "--publish" ]; then
-  node ~/.local/bin/play-release.mjs "$PKG" "$AAB" "$TRACK" draft "$VERSION_NAME" "" \
+  node ~/.local/bin/play-release.mjs "$PKG" "$AAB" "$TRACK" draft "$VERSION_NAME" "${RELEASE_NOTES:-}" \
     || { echo "Play upload FAILED: not publishing the APK to media (they must stay aligned)"; exit 1; }
 fi
 
