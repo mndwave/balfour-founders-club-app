@@ -10,8 +10,10 @@ android {
         applicationId "gs.boldthin.balfour.foundersclub"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode = Integer.parseInt((project.findProperty("versionCode") ?: "262750958").toString())
-        versionName = (project.findProperty("versionName") ?: "1.1.1").toString()
+        // NO-DOTTED-VERSION-2026-12-27 (healer:5066bf3d): the version is the block height scripts/release-android.sh passes. Without it a
+        // debug or test build reads "not-a-release" (code 1) and a release build is refused below.
+        versionCode = Integer.parseInt((project.findProperty("versionCode") ?: "1").toString())
+        versionName = (project.findProperty("versionName") ?: "not-a-release").toString()
         // Sideload APK only: ship one ABI (the Play AAB keeps all of them; Play splits per device)
         if (project.hasProperty("apkAbi")) { ndk { abiFilters project.property("apkAbi").toString() } }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -45,6 +47,16 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
         }
+    }
+}
+
+// NO-DOTTED-VERSION-2026-12-27 (healer:5066bf3d): a release build carries the plain block height and its matching code, or it is not built.
+gradle.taskGraph.whenReady { graph ->
+    if (!graph.allTasks.any { it.project == project && it.name ==~ /(assemble|bundle|package)Release.*/ }) return
+    def name = (project.findProperty("versionName") ?: "").toString()
+    def code = (project.findProperty("versionCode") ?: "").toString()
+    if (!(name ==~ /[0-9]{6,7}/) || code != (1000000000L + name.toLong() * 10).toString()) {
+        throw new GradleException("Release build refused: versionName must be the block height and versionCode 1000000000 + height * 10 (got name '${name}', code '${code}'). Use scripts/release-android.sh.")
     }
 }
 
