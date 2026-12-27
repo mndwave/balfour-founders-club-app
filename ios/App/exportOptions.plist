@@ -18,7 +18,7 @@
 	<key>destination</key>
 	<string>export</string>
 	<key>uploadSymbols</key>
-	<true/>
+	<false/>
 	<key>stripSwiftSymbols</key>
 	<true/>
 </dict>

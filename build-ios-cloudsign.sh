@@ -75,6 +75,10 @@ xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist e
   -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 echo "=== EXPORT DONE $(date) ==="
 ls -la build/export
+# IOS-SYMBOLS-NOT-IN-IPA-2026-12-27 (healer:5066bf3d): exportOptions uploadSymbols is false, because the Symbols folder it adds to the IPA
+# names this Mac's build paths and the store hardening gate refuses it. The dSYMs stay private here, to read a crash report with.
+DSYMS="$HOME/app-mappings/balfour/ios/$BF_VERSION"
+mkdir -p "$DSYMS" && cp -R build/App.xcarchive/dSYMs/ "$DSYMS/"
 
 # ENTITLEMENT-GUARD on the exported IPA (same contract as build-ios.sh).
 CHECK_DIR=$(mktemp -d)
@@ -86,6 +90,8 @@ print -r -- "$ents" | grep -A1 '<key>aps-environment</key>' | grep -q '<string>p
 print -r -- "$ents" | grep -q "<string>${PASS_TYPE}</string>" || { echo "❌ pass type ${PASS_TYPE} missing"; fail=1; }
 for d in $DOMAINS; do print -r -- "$ents" | grep -q "<string>applinks:${d}</string>" || { echo "❌ applinks:${d} missing"; fail=1; }; done
 [ -n "$signer" ] || { echo "❌ IPA is not signed by an Apple Distribution identity"; fail=1; }
+[ ! -d "$CHECK_DIR/Symbols" ] || { echo "❌ the IPA carries a Symbols folder (build paths): set uploadSymbols to false in the export options"; fail=1; }
+if LC_ALL=C grep -rlaE "/Users/[a-z]+/|/home/[a-z]+/" "$CHECK_DIR"; then echo "❌ the files above carry build-machine paths; the store hardening gate would refuse them"; fail=1; fi
 # IOS-ICON-BUNDLE-GATE-2026-11-23 (healer:fe4a8dec, after healer:8937cd41): the kit's icon-bundle check on the exported bundle (ITMS-90022/90023).
 # The mini's ~/seq1-native-kit is not a git clone, so the gate reads ~/seq1-native-kit-gate there (as Randalls, healer:a05126a4).
 [ -n "${SEQ1_KIT:-}" ] || [ -d "$HOME/seq1-native-kit/.git" ] || { [ -d "$HOME/seq1-native-kit-gate/.git" ] && export SEQ1_KIT="$HOME/seq1-native-kit-gate"; }
